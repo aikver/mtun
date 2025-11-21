@@ -1,0 +1,104 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Sarabun:wght@400;600&display=swap');
+
+:root {
+  /* Neutral base */
+  --bg: #f7f7fb;
+  --bg-soft: #ffffff;
+  --fg: #0f172a;
+  --muted: #64748b;
+  --border: #e5e7eb;
+
+  /* Accent (tenant-aware). Default = MTUN blue */
+  --accent: #0A66C2;
+  --accent-600: #0a5ab0;
+
+  /* Surfaces */
+  --card: #ffffff;
+
+  /* Shape & elevation */
+  --radius: 12px;
+  --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+}
+
+/* Tenant accents (set on body[data-tenant]) */
+body[data-tenant="MTUN"] { --accent:#0A66C2; --accent-600:#0a5ab0; }
+body[data-tenant="UTHM"] { --accent:#0064d2; --accent-600:#0053ae; }
+body[data-tenant="UTeM"] { --accent:#009688; --accent-600:#007f73; }
+body[data-tenant="UMPSA"] { --accent:#8a2be2; --accent-600:#6e22b5; }
+body[data-tenant="UniMAP"] { --accent:#f59e0b; --accent-600:#d97706; }
+
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  font-family: Inter, Sarabun, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, "Noto Sans", "Helvetica Neue", sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+/* Focus ring (a11y) */
+:focus-visible {
+  outline: 3px solid color-mix(in oklab, var(--accent) 60%, white);
+  outline-offset: 2px;
+  border-radius: calc(var(--radius) - 2px);
+}
+
+/* Layout helpers */
+.container { max-width: 1200px; margin: 0 auto; padding: 16px; }
+
+/* Public nav underline animation */
+.public-nav a { position: relative; padding: 6px 8px; border-radius: 8px; color: var(--fg); }
+.public-nav a:hover { text-decoration: none; background: rgba(10,102,194,0.06); }
+.public-nav a::after {
+  content: '';
+  position: absolute; left: 8px; right: 8px; bottom: 2px; height: 2px;
+  background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform .2s ease;
+}
+.public-nav a:hover::after { transform: scaleX(1); }
+
+/* Shared UI */
+button {
+  appearance: none;
+  background: var(--accent);
+  color: white;
+  border: 1px solid color-mix(in oklab, var(--accent) 50%, black 10%);
+  border-radius: var(--radius);
+  padding: 10px 16px;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+}
+button:hover { filter: brightness(1.03); }
+button:disabled { opacity: 0.6; cursor: not-allowed; }
+
+input, select, textarea {
+  background: var(--bg-soft);
+  color: var(--fg);
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) - 2px);
+  padding: 10px 12px;
+}
+input::placeholder, textarea::placeholder { color: #94a3b8; }
+
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 12px; border-bottom: 1px solid var(--border); text-align: left; }
+thead th { background:#fafafa; color:#334155; }
+
+/* Cards */
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+  box-shadow: var(--shadow-sm);
+  transition: transform .25s ease, box-shadow .25s ease;
+}
+.card h4 { margin: 0 0 8px 0; color: var(--fg); }
+.card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+
+/* Subtle fade-up for sections */
+.fade-up { opacity: 0; transform: translateY(6px); animation: fadeUp .5s ease forwards; }
+@keyframes fadeUp { to { opacity: 1; transform: translateY(0); } }

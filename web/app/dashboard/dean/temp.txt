@@ -1,0 +1,236 @@
+"use client";
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { fetcher } from "@/utils/fetcher";
+import Card from "@/components/Card";
+import PageHeader from "@/components/PageHeader";
+import { IssuesStatusChart, MeetingsTrendChart } from "@/components/Charts";
+import Sidebar from "@/components/Sidebar";
+import RoleGate from "@/components/RoleGate";
+import { useI18n } from "@/lib/i18n";
+import TenantLanding, { TenantLandingData } from "@/components/TenantLanding";
+import { getRole, getUniversityId } from "@/lib/auth";
+import { useTheme } from "@/lib/theme";
+
+type Summary = {
+  totals: { industriesCount: number; meetingsCount: number; issuesCount: number };
+  issuesByStatus: { OPEN: number; IN_PROGRESS: number; RESOLVED: number };
+  recentMeetings: { id: string; title: string; date?: string | null; industry?: { id: string; name: string } | null }[];
+};
+
+type ActivityItem = {
+  id: string;
+  companyId: string;
+  universityId: string;
+  date?: string | null;
+  type: string;
+  status?: string | null;
+  activeProject?: string | null;
+  actionsTaken?: string | null;
+  notes?: string | null;
+  company?: { id: string; name: string } | null;
+};
+
+type FacilityItem = {
+  id: string;
+  name: string;
+  location?: string | null;
+  contactPerson?: string | null;
+  contactPhone?: string | null;
+  contactEmail?: string | null;
+  keywords?: string[];
+};
+
+type MeetingItem = {
+  id: string;
+  title: string;
+  date?: string | null;
+  company?: { id: string; name: string } | null;
+  visibility?: "PRIVATE" | "UNIVERSITY" | "MTUN";
+  published: boolean;
+};
+
+const buildDefaultStart = () => {
+  const d = new Date();
+  d.setMonth(d.getMonth() - 5);
+  return d.toISOString().slice(0, 10);
+};
+
+const buildDefaultEnd = () => new Date().toISOString().slice(0, 10);
+
+export default function DeanPage() {
+  const [summary, setSummary] = useState<Summary | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [trend, setTrend] = useState<{ month: string; count: number }[]>([]);
+  const [formStart, setFormStart] = useState<string>(buildDefaultStart);
+  const [formEnd, setFormEnd] = useState<string>(buildDefaultEnd);
+  const [range, setRange] = useState<{ start: string; end: string }>(() => ({
+    start: buildDefaultStart(),
+    end: buildDefaultEnd(),
+  }));
+  const [kpi, setKpi] = useState<{ staffCount:number; industriesCount:number; openIssues:number; upcomingMeetings:number; issuesBySeverity:any[] }|null>(null);
+  const [activities, setActivities] = useState<ActivityItem[]>([]);
+  const [activityTotal, setActivityTotal] = useState(0);
+  const [facilities, setFacilities] = useState<FacilityItem[]>([]);
+  const [facilityTotal, setFacilityTotal] = useState(0);
+  const [upcomingMeetings, setUpcomingMeetings] = useState<MeetingItem[]>([]);
+  const [tenantLanding, setTenantLanding] = useState<TenantLandingData | null>(null);
+  const [tenantLandingError, setTenantLandingError] = useState<string | null>(null);
+  const { t, fDate, fNumber } = useI18n();
+  const { tenant } = useTheme();
+  const landingErrorText = tenantLandingError
+    ? (tenantLandingError.includes('universityId') || tenantLandingError.includes('TENANT_SCOPE_MISSING') ? t('tenant_scope_missing') : tenantLandingError)
+    : null;
+
+  const loadTenantLanding = useCallback(async (selectedTenant?: string | null) => {
+    const currentRole = getRole();
+    const uniId = getUniversityId();
+    const params = new URLSearchParams();
+    const targetTenant = selectedTenant ?? tenant;
+    if (currentRole === 'SUPER_ADMIN' && !uniId) {
+      if (!targetTenant) {
+        setTenantLanding(null);
+        setTenantLandingError('TENANT_SCOPE_MISSING');
+        return;
+      }
+      params.set('tenantCode', targetTenant);
+    }
+    try {
+      const qs = params.toString();
+      const landing = await fetcher(`/reports/tenant-home${qs ? `?${qs}` : ''}`);
+      setTenantLanding(landing);
+      setTenantLandingError(null);
+    } catch (e: any) {
+      setTenantLanding(null);
+      setTenantLandingError(e?.message || t('failed_to_load_snapshot'));
+    }
+  }, [tenant, t]);
+
+  const load = useCallback(async () => {
+    try {
+      setLoading(true);
+      const qs = `?start=${encodeURIComponent(range.start)}&end=${encodeURIComponent(range.end)}`;
+      const [sum, series, overview, activityRows, facilityRows, meetingRows] = await Promise.all([
+        fetcher(`/reports/summary${qs}`),
+        fetcher(`/reports/meetings-by-month${qs}`),
+        fetcher(`/reports/dean-overview`),
+        fetcher(`/activities`),
+        fetcher(`/facilities`),
+        fetcher(`/meetings`),
+      ]);
+      setSummary(sum);
+      setTrend(series);
+      setKpi(overview);
+      setActivityTotal(activityRows.length);
+      setFacilityTotal(facilityRows.length);
+      const sortedActivities = [...activityRows].sort((a, b) => {
+        const aDate = a.date ? new Date(a.date).getTime() : 0;
+        const bDate = b.date ? new Date(b.date).getTime() : 0;
+        return bDate - aDate;
+      });
+      setActivities(sortedActivities.slice(0, 5));
+      setFacilities(facilityRows.slice(0, 5));
+      const now = new Date();
+      const upcomingList = meetingRows
+        .filter((meeting: MeetingItem) => meeting.date && new Date(meeting.date) >= now)
+        .sort((a: MeetingItem, b: MeetingItem) => {
+          const aDate = a.date ? new Date(a.date).getTime() : 0;
+          const bDate = b.date ? new Date(b.date).getTime() : 0;
+          return aDate - bDate;
+        })
+        .slice(0, 5);
+      setUpcomingMeetings(upcomingList);
+      setError(null);
+    } catch (e: any) {
+      setError(e?.message || t('failed_to_load'));
+      setActivities([]);
+      setActivityTotal(0);
+      setFacilities([]);
+      setFacilityTotal(0);
+      setUpcomingMeetings([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [range.start, range.end, t]);
+
+  useEffect(() => { load(); }, [load]);
+  useEffect(() => { loadTenantLanding(tenant); }, [tenant, loadTenantLanding]);
+
+  return (
+    <RoleGate allowed={["DEAN"]}>
+      <main style={{ display: 'grid', gridTemplateColumns: '220px 1fr', gap: 16 }}>
+        <Sidebar />
+        <div style={{ display:'grid', gap: 16 }}>
+          {tenantLanding ? (
+            <TenantLanding data={tenantLanding} modulePrefix="u" />
+          ) : landingErrorText ? (
+            <Card title={t('tenant_snapshot')}>
+              <p style={{ color:'#b91c1c' }}>{landingErrorText}</p>
+            </Card>
+          ) : null}
+          <PageHeader
+            title={t('dean') + ' ' + t('dashboard')}
+            subtitle={t('dean_dashboard_subtitle')}
+            actions={(
+              <>
+                <label>{t('start')} <input type="date" value={formStart} onChange={(e) => setFormStart(e.target.value)} /></label>
+                <label>{t('end')} <input type="date" value={formEnd} onChange={(e) => setFormEnd(e.target.value)} /></label>
+                <button onClick={() => setRange({ start: formStart, end: formEnd })}>{t('apply')}</button>
+              </>
+            )}
+          />
+      {loading && <p>{t('loading')}</p>}
+      {error && <p style={{ color:'crimson' }}>{error}</p>}
+        {summary && (
+          <>
+          {kpi && (
+            <div style={{ display:'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
+              <Card title={t('staff')}><strong>{fNumber(kpi.staffCount)}</strong></Card>
+              <Card title={t('industries')}><strong>{fNumber(kpi.industriesCount)}</strong></Card>
+              <Card title={t('issues')}><strong>{fNumber(kpi.openIssues)}</strong></Card>
+              <Card title={t('meetings')}><strong>{fNumber(kpi.upcomingMeetings)}</strong></Card>
+            </div>
+          )}
+          <div style={{ display:'grid', gap: 12, gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))' }}>
+            <Card title={t('industries')}>
+              <strong>{fNumber(summary.totals.industriesCount)}</strong>
+            </Card>
+            <Card title={t('meetings')}>
+              <strong>{fNumber(summary.totals.meetingsCount)}</strong>
+            </Card>
+            <Card title={t('issues')}>
+              <strong>{fNumber(summary.totals.issuesCount)}</strong>
+              <div style={{ marginTop: 8, fontSize: 12, color: '#555' }}>
+                OPEN: {summary.issuesByStatus.OPEN} · IN_PROGRESS: {summary.issuesByStatus.IN_PROGRESS} · RESOLVED: {summary.issuesByStatus.RESOLVED}
+              </div>
+            </Card>
+          </div>
+          <div style={{ display:'grid', gap:12, gridTemplateColumns:'repeat(auto-fit, minmax(300px, 1fr))' }}>
+            <Card title={t('issues_by_status')}>
+              <IssuesStatusChart data={summary.issuesByStatus} />
+            </Card>
+            <Card title={t('meetings_per_month')}>
+              <MeetingsTrendChart series={trend} />
+            </Card>
+          </div>
+          <Card title={t('recent_meetings')}>
+            {summary.recentMeetings.length === 0 ? (
+              <p>{t('no_recent_meetings')}</p>
+            ) : (
+              <ul>
+                {summary.recentMeetings.map((m) => (
+                  <li key={m.id}>
+                    {m.title} {m.date ? `(${fDate(m.date)})` : ''} {m.industry ? `— ${m.industry.name}` : ''}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        </>
+        )}
+        </div>
+      </main>
+    </RoleGate>
+  );
+}

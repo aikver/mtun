@@ -1,0 +1,274 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model University {
+  id      String   @id @default(cuid())
+  name    String
+  shortCode String?
+  domain   String?
+  address  String?
+  deanName String?
+  deanEmail String?
+  phone    String?
+  logoUrl  String?
+  status   TenantStatus @default(ACTIVE)
+  createdAt DateTime @default(now())
+  users   User[]
+  meetings   Meeting[]
+  issues     Issue[]
+  staff      Staff[]
+  documents  Document[]
+  companies  Company[]
+  activities Activity[]
+  problems   Problem[]
+  facilities Facility[]
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String?
+  email        String   @unique
+  password     String
+  role         Role
+  status       UserStatus @default(ACTIVE)
+  lastLogin    DateTime?
+  universityId String?
+  university   University? @relation(fields: [universityId], references: [id])
+  assignedIssues Issue[] @relation("IssueAssignee")
+  documents   Document[]
+}
+
+enum Role {
+  SUPER_ADMIN
+  DEAN
+  DATA_ENTRY
+  VIEWER
+}
+
+enum TenantStatus {
+  ACTIVE
+  SUSPENDED
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+}
+
+model Meeting {
+  id           String     @id @default(cuid())
+  title        String
+  date         DateTime?
+  notes        String?
+  agenda       String[] @default([])
+  minutes      String?
+  invitees     String[] @default([])
+  confidential Boolean @default(false)
+  published    Boolean    @default(false)
+  visibility   MeetingVisibility @default(PRIVATE)
+  universityId String
+  university   University @relation(fields: [universityId], references: [id])
+  companyId    String?
+  company      Company?   @relation(fields: [companyId], references: [id])
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  actorId   String?
+  actorRole Role?
+  action    String
+  entity    String
+  entityId  String?
+  before    Json?
+  after     Json?
+  createdAt DateTime @default(now())
+}
+
+model Setting {
+  key   String @id
+  value String
+  updatedAt DateTime @updatedAt
+}
+
+model Invite {
+  id           String   @id @default(cuid())
+  email        String
+  role         Role
+  universityId String
+  token        String   @unique
+  expiresAt    DateTime
+  used         Boolean  @default(false)
+  createdAt    DateTime @default(now())
+}
+
+model Issue {
+  id           String      @id @default(cuid())
+  title        String
+  description  String?
+  status       IssueStatus @default(OPEN)
+  severity     Severity    @default(MEDIUM)
+  assigneeId   String?
+  assignee     User?       @relation("IssueAssignee", fields: [assigneeId], references: [id])
+  universityId String
+  university   University  @relation(fields: [universityId], references: [id])
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+}
+
+enum IssueStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+}
+
+enum Severity {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+model Staff {
+  id           String   @id @default(cuid())
+  name         String
+  titlePrefix  String?
+  position     String
+  department   String
+  facultyOrCoE String?
+  researchField String?
+  project      String?
+  collaborationCompany String?
+  description  String?
+  email        String
+  phone        String?
+  photoUrl     String?
+  status       UserStatus @default(ACTIVE)
+  category     StaffCategory @default(STAFF)
+  expertiseTags String?
+  notes        String?
+  universityId String
+  university   University @relation(fields: [universityId], references: [id])
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Document {
+  id            String   @id @default(cuid())
+  originalName  String
+  fileName      String
+  mimeType      String?
+  size          Int?
+  url           String
+  type          DocType  @default(OTHER)
+  tags          String[] @default([])
+  ownerId       String?
+  owner         User?     @relation(fields: [ownerId], references: [id])
+  universityId  String
+  university    University @relation(fields: [universityId], references: [id])
+  linkedEntity  String?
+  entityId      String?
+  createdAt     DateTime @default(now())
+}
+
+model Company {
+  id            String   @id @default(cuid())
+  name          String
+  regNo         String?
+  sector        String
+  address       String?
+  state         String?
+  website       String?
+  contactPerson String?
+  contactEmail  String?
+  contactPhone  String?
+  activeProjects Int     @default(0)
+  status        UserStatus @default(ACTIVE)
+  universityId  String
+  university    University @relation(fields: [universityId], references: [id])
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  activities    Activity[]
+  problems      Problem[]
+  meetings      Meeting[]
+}
+
+model Activity {
+  id            String   @id @default(cuid())
+  companyId     String
+  company       Company  @relation(fields: [companyId], references: [id])
+  universityId  String
+  university    University @relation(fields: [universityId], references: [id])
+  date          DateTime
+  type          String
+  activeProject String?
+  status        ActivityStatus @default(PLANNED)
+  participants  String?
+  picCompany    String?
+  picUniversity String?
+  actionsTaken  String?
+  notes         String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Problem {
+  id            String   @id @default(cuid())
+  companyId     String
+  company       Company  @relation(fields: [companyId], references: [id])
+  universityId  String
+  university    University @relation(fields: [universityId], references: [id])
+  description   String
+  severity      Severity @default(MEDIUM)
+  owner         String?
+  dueDate       DateTime?
+  status        IssueStatus @default(OPEN)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Facility {
+  id            String   @id @default(cuid())
+  name          String
+  location      String?
+  contactPerson String?
+  contactPhone  String?
+  contactEmail  String?
+  keywords      String[] @default([])
+  description   String?
+  universityId  String
+  university    University @relation(fields: [universityId], references: [id])
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+enum DocType {
+  IMAGE
+  PDF
+  DOC
+  OTHER
+}
+
+enum ActivityStatus {
+  PLANNED
+  IN_PROGRESS
+  COMPLETED
+  BLOCKED
+}
+
+enum MeetingVisibility {
+  PRIVATE
+  UNIVERSITY
+  MTUN
+}
+
+enum StaffCategory {
+  EXECUTIVE
+  STAFF
+}

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360" role="img" aria-label="Contact illustration">
+  <defs>
+    <linearGradient id="gk" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0" stop-color="#0A66C2" stop-opacity="0.14"/>
+      <stop offset="1" stop-color="#06b6d4" stop-opacity="0.12"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="360" rx="24" fill="url(#gk)"/>
+  <g fill="#0A66C2" opacity="0.85">
+    <path d="M160 130 h320 v100 h-320 z" opacity="0.25"/>
+    <path d="M160 130 l160 80 l160 -80" fill="none" stroke="#0A66C2" stroke-width="2"/>
+  </g>
+  <text x="32" y="300" font-family="Inter, Arial, sans-serif" font-size="18" fill="#0f172a" opacity="0.7">Contact</text>
+</svg>
+

@@ -1,0 +1,52 @@
+
+> web@0.1.0 dev
+> next dev
+
+  ▲ Next.js 14.2.7
+  - Local:        http://localhost:3000
+
+ ✓ Starting...
+ ✓ Ready in 2.8s
+ ○ Compiling / ...
+ ✓ Compiled / in 5.4s (542 modules)
+ GET / 200 in 116ms
+ ○ Compiling /login ...
+ ✓ Compiled /login in 1178ms (536 modules)
+ GET /login 200 in 1472ms
+ ○ Compiling /dashboard/dean ...
+ ✓ Compiled /dashboard/dean in 2.1s (564 modules)
+ GET /dashboard 200 in 82ms
+ GET /login 200 in 84ms
+ GET /dashboard 200 in 24ms
+ GET /dashboard/dean 200 in 86ms
+ GET /login 200 in 81ms
+ GET /dashboard 200 in 53ms
+ GET /dashboard 200 in 127ms
+ GET /dashboard/dean 200 in 63ms
+ ✓ Compiled in 1775ms (533 modules)
+ ○ Compiling /_not-found ...
+ ✓ Compiled /_not-found in 3.7s (522 modules)
+ GET /_next/static/webpack/c2c6ecc74df79f63.webpack.hot-update.json 404 in 6244ms
+ GET /login 200 in 65ms
+ ✓ Compiled in 805ms (525 modules)
+ ✓ Compiled in 346ms (525 modules)
+ ✓ Compiled in 334ms (525 modules)
+ ✓ Compiled in 349ms (525 modules)
+ ✓ Compiled in 177ms (281 modules)
+ ✓ Compiled in 586ms (522 modules)
+ ✓ Compiled in 309ms (522 modules)
+ ✓ Compiled in 355ms (522 modules)
+ ✓ Compiled /dashboard in 222ms (247 modules)
+ GET /dashboard 200 in 560ms
+ GET /login 200 in 14ms
+ GET /login 200 in 109ms
+ ○ Compiling / ...
+ ✓ Compiled / in 599ms (288 modules)
+ GET / 200 in 873ms
+ GET /login 200 in 53ms
+ GET /dashboard/dean?r=1762796817733 200 in 143ms
+ ✓ Compiled /dashboard/super-admin in 490ms (573 modules)
+ GET /dashboard/super-admin?r=1762796842913 200 in 696ms
+ GET /dashboard/super-admin 200 in 41ms
+ ✓ Compiled /dashboard/data-entry in 501ms (577 modules)
+ GET /dashboard/data-entry?r=1762796894241 200 in 636ms

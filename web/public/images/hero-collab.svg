@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="360" viewBox="0 0 640 360" role="img" aria-label="Collaborations illustration">
+  <defs>
+    <linearGradient id="gc" x1="0" x2="1" y1="0" y2="1">
+      <stop offset="0" stop-color="#0A66C2" stop-opacity="0.14"/>
+      <stop offset="1" stop-color="#10b981" stop-opacity="0.12"/>
+    </linearGradient>
+  </defs>
+  <rect width="640" height="360" rx="24" fill="url(#gc)"/>
+  <g stroke="#0A66C2" stroke-width="2" opacity="0.7" fill="none">
+    <circle cx="160" cy="160" r="36"/>
+    <circle cx="320" cy="120" r="36"/>
+    <circle cx="480" cy="160" r="36"/>
+    <path d="M196 160 L284 126"/>
+    <path d="M356 126 L444 160"/>
+  </g>
+  <text x="32" y="300" font-family="Inter, Arial, sans-serif" font-size="18" fill="#0f172a" opacity="0.7">Collaborations</text>
+</svg>
+
